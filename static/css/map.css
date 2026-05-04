@@ -1,0 +1,253 @@
+/* Map container */
+#map {
+    height: 600px;
+    width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Map controls */
+.map-controls {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+/* Legend */
+.map-legend {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin-right: 10px;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.legend-color.safe {
+    background-color: #28a745;
+}
+
+.legend-color.caution {
+    background-color: #ffc107;
+}
+
+.legend-color.danger {
+    background-color: orange;
+}
+
+.legend-color.critical {
+    background-color: #dc3545;
+}
+
+.legend-color.unknown {
+    background-color: #6c757d;
+}
+
+/* Enhanced marker styles */
+.custom-marker {
+    background: transparent;
+    border: none;
+}
+
+.marker-pin {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid white;
+}
+
+.marker-icon {
+    font-size: 20px;
+}
+
+.marker-pin.safe {
+    background: #28a745;
+}
+
+.marker-pin.caution {
+    background: #ffc107;
+}
+
+.marker-pin.danger {
+    background: orange;
+}
+
+.marker-pin.critical {
+    background: #dc3545;
+    animation: pulse 2s infinite;
+}
+
+.marker-pin.unknown {
+    background: #6c757d;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+/* Popup styling */
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
+}
+
+.popup-content {
+    min-width: 220px;
+}
+
+.popup-header {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 5px;
+}
+
+.popup-info {
+    margin: 5px 0;
+    font-size: 0.9rem;
+}
+
+.popup-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: white;
+}
+
+.popup-badge.safe {
+    background-color: #28a745;
+}
+
+.popup-badge.caution {
+    background-color: #ffc107;
+    color: #000;
+}
+
+.popup-badge.danger {
+    background-color: orange;
+}
+
+.popup-badge.critical {
+    background-color: #dc3545;
+}
+
+/* Stats cards */
+.stats-card {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+.stats-number {
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.stats-label {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+/* Coverage polygon tooltip */
+.leaflet-tooltip {
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+}
+
+/* Heatmap circles */
+.leaflet-interactive {
+    transition: all 0.3s ease;
+}
+
+.leaflet-interactive:hover {
+    opacity: 0.8 !important;
+}
+
+/* Toggle button */
+.toggle-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    background: white;
+    border: 2px solid #ccc;
+    border-radius: 4px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-btn:hover {
+    background: #f8f9fa;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #map {
+        height: 400px;
+    }
+
+    .map-controls {
+        margin-bottom: 10px;
+    }
+
+    .marker-pin {
+        width: 30px;
+        height: 30px;
+    }
+
+    .marker-icon {
+        font-size: 16px;
+    }
+}
+
+/* Loading overlay */
+.map-loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.9);
+    padding: 20px;
+    border-radius: 8px;
+    z-index: 1000;
+}

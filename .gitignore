@@ -33,17 +33,7 @@ venv.bak/
 
 # Django
 *.log
-local_settings.py
-/staticfiles/
-/static/
-db.sqlite3
-db.sqlite3-journal
-/media/*
-media/density_maps/
-media/flow_maps/
-media/frames/
-media/heatmaps/
-media/videos/
+
 
 
 

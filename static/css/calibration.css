@@ -1,0 +1,93 @@
+/* Calibration Page Styles */
+
+#imageContainer {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+}
+
+#calibrationImage {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+#pointsOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.reference-point {
+    fill: #ff0000;
+    stroke: #ffffff;
+    stroke-width: 2;
+    cursor: pointer;
+}
+
+.reference-point:hover {
+    fill: #ff6600;
+}
+
+.point-label {
+    fill: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+.point-card {
+    border: 2px solid #007bff;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: #f8f9fa;
+}
+
+.point-card.complete {
+    border-color: #28a745;
+    background-color: #d4edda;
+}
+
+.point-card .form-label {
+    font-size: 0.85rem;
+    margin-bottom: 3px;
+    font-weight: bold;
+}
+
+.point-card .form-control {
+    font-size: 0.85rem;
+    padding: 4px 8px;
+}
+
+.test-result {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.9);
+    /* Opaque black background */
+    color: #00ff00;
+    /* Bright green text */
+    padding: 12px;
+    border: 2px solid #00ff00;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: monospace;
+    pointer-events: none;
+    z-index: 999999 !important;
+    /* Force it on top of everything */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    min-width: 200px;
+}
+
+#testModeIndicator {
+    font-size: 0.9rem;
+    padding: 6px 12px;
+}
+
+.btn-remove-point {
+    font-size: 0.75rem;
+    padding: 2px 6px;
+}
