@@ -1,0 +1,312 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Risk Dashboard - {{ video.camera.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Risk Assessment Dashboard</h1>
+            <a href="{% url 'video_detail' video.id %}" class="btn btn-secondary">Back to Video</a>
+        </div>
+        
+        <!-- Overall Risk Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Overall Risk Level</h6>
+                        <h2>
+                            <span class="badge bg-{% if video.risk_level == 'SAFE' %}success{% elif video.risk_level == 'CAUTION' %}warning{% elif video.risk_level == 'DANGER' %}orange text-white{% else %}danger{% endif %}">
+                                {{ video.risk_level }}
+                            </span>
+                        </h2>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Average Risk Score</h6>
+                        <h2 class="text-primary">{{ video.avg_risk_score|floatformat:1 }}</h2>
+                        <small class="text-muted">out of 100</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Maximum Risk Score</h6>
+                        <h2 class="text-danger">{{ video.max_risk_score|floatformat:1 }}</h2>
+                        <small class="text-muted">peak moment</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Average Crowd</h6>
+                        <h2 class="text-info">{{ video.avg_crowd_count|floatformat:0 }}</h2>
+                        <small class="text-muted">people</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Risk Distribution -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Risk Level Distribution</h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="p-3 bg-success bg-opacity-10 rounded">
+                            <h3 class="text-success">{{ risk_distribution.SAFE }}</h3>
+                            <p class="mb-0">🟢 Safe Frames</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-warning bg-opacity-10 rounded">
+                            <h3 class="text-warning">{{ risk_distribution.CAUTION }}</h3>
+                            <p class="mb-0">🟡 Caution Frames</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-danger bg-opacity-10 rounded" style="background-color: rgba(255, 165, 0, 0.1) !important;">
+                            <h3 style="color: orange;">{{ risk_distribution.DANGER }}</h3>
+                            <p class="mb-0">🟠 Danger Frames</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-danger bg-opacity-10 rounded">
+                            <h3 class="text-danger">{{ risk_distribution.CRITICAL }}</h3>
+                            <p class="mb-0">🔴 Critical Frames</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress bar -->
+                <div class="mt-4">
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar bg-success" style="width: {% widthratio risk_distribution.SAFE total_frames 100 %}%">
+                            {% widthratio risk_distribution.SAFE total_frames 100 %}%
+                        </div>
+                        <div class="progress-bar bg-warning" style="width: {% widthratio risk_distribution.CAUTION total_frames 100 %}%">
+                            {% widthratio risk_distribution.CAUTION total_frames 100 %}%
+                        </div>
+                        <div class="progress-bar" style="background-color: orange; width: {% widthratio risk_distribution.DANGER total_frames 100 %}%">
+                            {% widthratio risk_distribution.DANGER total_frames 100 %}%
+                        </div>
+                        <div class="progress-bar bg-danger" style="width: {% widthratio risk_distribution.CRITICAL total_frames 100 %}%">
+                            {% widthratio risk_distribution.CRITICAL total_frames 100 %}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Risk Over Time Chart -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Risk Score Over Time</h4>
+            </div>
+            <div class="card-body">
+                <canvas id="riskChart" height="80"></canvas>
+            </div>
+        </div>
+        
+        <!-- Critical Moments -->
+        {% if critical_frames %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>⚠️ Critical Moments (Top 5 Highest Risk)</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for frame in critical_frames %}
+                    <div class="col-md-2-4 mb-3">
+                        <div class="card">
+                            <img src="/media/{{ frame.heatmap_path }}" class="card-img-top" alt="Frame {{ frame.frame_number }}">
+                            <div class="card-body p-2">
+                                <p class="mb-1"><small><strong>Frame {{ frame.frame_number }}</strong></small></p>
+                                <span class="badge bg-{% if frame.risk_level == 'CRITICAL' %}danger{% else %}warning{% endif %} w-100">
+                                    Risk: {{ frame.risk_score|floatformat:1 }}
+                                </span>
+                                <p class="mb-0 mt-1"><small>{{ frame.crowd_count }} people</small></p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- All Frames with Risk Scores -->
+        <div class="card">
+            <div class="card-header">
+                <h4>All Frames with Risk Assessment</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for frame in frames %}
+                    <div class="col-md-2 col-sm-3 col-4 mb-3">
+                        <div class="card frame-card-risk">
+                            <img src="/media/{{ frame.heatmap_path }}" class="card-img-top" alt="Frame {{ frame.frame_number }}">
+                            <div class="card-body p-2 text-center">
+                                <small class="d-block">Frame {{ frame.frame_number }}</small>
+                                <span class="badge bg-{% if frame.risk_level == 'SAFE' %}success{% elif frame.risk_level == 'CAUTION' %}warning{% elif frame.risk_level == 'DANGER' %}orange text-white{% else %}danger{% endif %} w-100 mt-1">
+                                    {{ frame.risk_score|floatformat:0 }}
+                                </span>
+                                <small class="d-block mt-1">{{ frame.crowd_count }} people</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Parse data from Django
+const chartData = {{ chart_data_json|safe }};
+
+// Create Risk Score Chart
+const ctx = document.getElementById('riskChart').getContext('2d');
+const riskChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: chartData.frame_numbers,
+        datasets: [
+            {
+                label: 'Risk Score',
+                data: chartData.risk_scores,
+                borderColor: 'rgb(220, 53, 69)',
+                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                tension: 0.3,
+                fill: true,
+                yAxisID: 'y'
+            },
+            {
+                label: 'Crowd Count',
+                data: chartData.crowd_counts,
+                borderColor: 'rgb(13, 110, 253)',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.3,
+                fill: true,
+                yAxisID: 'y1'
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        },
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        let label = context.dataset.label || '';
+                        if (label) {
+                            label += ': ';
+                        }
+                        label += context.parsed.y.toFixed(1);
+                        if (context.dataset.label === 'Risk Score') {
+                            label += ' / 100';
+                        } else {
+                            label += ' people';
+                        }
+                        return label;
+                    }
+                }
+            }
+        },
+        scales: {
+            x: {
+                title: {
+                    display: true,
+                    text: 'Frame Number'
+                }
+            },
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: {
+                    display: true,
+                    text: 'Risk Score (0-100)'
+                },
+                min: 0,
+                max: 100
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: {
+                    display: true,
+                    text: 'Crowd Count'
+                },
+                grid: {
+                    drawOnChartArea: false
+                }
+            }
+        }
+    }
+});
+
+// Add background colors for risk zones
+const plugin = {
+    id: 'customCanvasBackgroundColor',
+    beforeDraw: (chart, args, options) => {
+        const {ctx, chartArea: {left, right, top, bottom}, scales: {y}} = chart;
+        // Critical zone (80-100)
+        ctx.fillStyle = 'rgba(220, 53, 69, 0.05)';
+        ctx.fillRect(left, y.getPixelForValue(100), right - left, y.getPixelForValue(80) - y.getPixelForValue(100));
+        
+        // Danger zone (50-80)
+        ctx.fillStyle = 'rgba(255, 193, 7, 0.05)';
+        ctx.fillRect(left, y.getPixelForValue(80), right - left, y.getPixelForValue(50) - y.getPixelForValue(80));
+        
+        // Caution zone (20-50)
+        ctx.fillStyle = 'rgba(255, 193, 7, 0.02)';
+        ctx.fillRect(left, y.getPixelForValue(50), right - left, y.getPixelForValue(20) - y.getPixelForValue(50));
+        
+        // Safe zone (0-20)
+        ctx.fillStyle = 'rgba(25, 135, 84, 0.05)';
+        ctx.fillRect(left, y.getPixelForValue(20), right - left, y.getPixelForValue(0) - y.getPixelForValue(20));
+    }
+};
+riskChart.options.plugins.push(plugin);
+riskChart.update();
+</script>
+<style>
+.bg-orange {
+    background-color: orange !important;
+}
+.frame-card-risk {
+    transition: transform 0.2s;
+}
+.frame-card-risk:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+.frame-card-risk img {
+    height: 100px;
+    object-fit: cover;
+}
+</style>
+{% endblock %}

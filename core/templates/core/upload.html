@@ -1,0 +1,46 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Upload Video{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Upload Video Feed</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="camera" class="form-label">Select Camera</label>
+                        <select name="camera" id="camera" class="form-select" required>
+                            <option value="">Choose camera...</option>
+                            {% for camera in cameras %}
+                                <option value="{{ camera.id }}">{{ camera.name }} ({{ camera.venue.name }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="video_file" class="form-label">Video File</label>
+                        <input type="file" name="video_file" id="video_file" class="form-control" accept="video/*" required>
+                        <div class="form-text">Supported formats: MP4, AVI, MOV (Max 100MB)</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Upload Video</button>
+                    <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+        
+        {% if not cameras %}
+            <div class="alert alert-warning mt-3">
+                <strong>Note:</strong> No cameras found. Please add venues and cameras in the 
+                <a href="/admin/" class="alert-link">admin panel</a> first.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

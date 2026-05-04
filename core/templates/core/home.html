@@ -1,0 +1,69 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Home - Crowd Safety System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">Uploaded Videos</h1>
+        
+        {% if videos %}
+            <div class="row">
+                {% for video in videos %}
+                    <div class="col-md-4 mb-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ video.camera.name }}</h5>
+                                <p class="card-text">
+                                    <strong>Venue:</strong> {{ video.camera.venue.name }}<br>
+                                    <strong>Uploaded:</strong> {{ video.uploaded_at|date:"M d, Y H:i" }}<br>
+                                    <strong>Status:</strong> 
+                                    {% if video.processed %}
+                                        <span class="badge bg-success">Processed</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% endif %}
+                                    <br>
+                                    <strong>Frames:</strong> {{ video.frame_count }}
+                                    {% if video.risk_calculated %}
+                                        <br>
+                                        <strong>Risk Level:</strong>
+                                        <span class="badge bg-{% if video.risk_level == 'SAFE' %}success{% elif video.risk_level == 'CAUTION' %}warning{% elif video.risk_level == 'DANGER' %}orange text-white{% else %}danger{% endif %}">
+                                            {{ video.risk_level }}
+                                        </span>
+                                    {% endif %}
+                                </p>
+                                <video width="100%" controls>
+                                    <source src="{{ video.video_file.url }}" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                                <div class="mt-2">
+                                    <a href="{% url 'video_detail' video.id %}" class="btn btn-primary btn-sm w-100 mb-1">
+                                        View Details & Frames
+                                    </a>
+                                    {% if video.risk_calculated %}
+                                        <a href="{% url 'risk_dashboard' video.id %}" class="btn btn-danger btn-sm w-100">
+                                            📊 Risk Dashboard
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <h4>No videos uploaded yet!</h4>
+                <p>Start by <a href="{% url 'upload_video' %}">uploading a video</a>.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.bg-orange {
+    background-color: orange !important;
+}
+</style>
+{% endblock %}

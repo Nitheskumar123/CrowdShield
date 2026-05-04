@@ -1,0 +1,230 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Enhanced Map View{% if venue %} - {{ venue.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                🗺️ Live Map View - Camera Coverage & Density
+                {% if venue %}<br><small class="text-muted">{{ venue.name }}</small>{% endif %}
+            </h1>
+            <div>
+                <button class="btn btn-success" onclick="toggleCoverageAreas()">
+                    👁️ Toggle Coverage
+                </button>
+                <button class="btn btn-primary" onclick="refreshAllMarkers()">
+                    🔄 Refresh
+                </button>
+                <a href="{% url 'home' %}" class="btn btn-secondary">
+                    Back to Home
+                </a>
+            </div>
+        </div>
+        
+        <!-- Info Alert -->
+        <div class="alert alert-info alert-dismissible fade show">
+            <strong>📍 Enhanced Map Features:</strong>
+            <ul class="mb-0 mt-2">
+                <li><strong>Camera Markers:</strong> Show camera installation points (📹 icons)</li>
+                <li><strong>Coverage Zones:</strong> Colored polygons show camera viewing areas</li>
+                <li><strong>Density Heatmap:</strong> Circles show crowd concentration (green=low, red=high)</li>
+                <li><strong>Click markers</strong> for detailed camera information</li>
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <!-- Map Controls -->
+        <div class="row mb-3">
+            <div class="col-md-9">
+                <div class="map-controls">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-label">Total Cameras</div>
+                                <div class="stats-number text-primary">{{ cameras.count }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-label">Coverage Area</div>
+                                <div class="stats-number text-success">
+                                    {% widthratio cameras|length 1 1000 %}+ m²
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-label">Active Monitoring</div>
+                                <div class="stats-number text-info">
+                                    <span class="badge bg-success">LIVE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-label">Last Update</div>
+                                <div class="stats-number" style="font-size: 1rem;">
+                                    Just now
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="map-legend">
+                    <h6 class="mb-3"><strong>🎨 Legend</strong></h6>
+                    <div class="legend-item">
+                        <div class="legend-color safe"></div>
+                        <span>Safe (<20)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color caution"></div>
+                        <span>Caution (20-50)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color danger"></div>
+                        <span>Danger (50-80)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color critical"></div>
+                        <span>Critical (>80)</span>
+                    </div>
+                    <hr>
+                    <small class="text-muted">
+                        <strong>Coverage:</strong> Camera view area<br>
+                        <strong>Heatmap:</strong> Crowd density
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Map Container -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    📍 Interactive Map
+                    <small class="text-muted">(Scroll to zoom, drag to pan, click markers for details)</small>
+                </h5>
+            </div>
+            <div class="card-body p-0 position-relative">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <!-- Camera List -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h4>📹 Camera Details</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Camera</th>
+                                <th>Location</th>
+                                <th>View Direction</th>
+                                <th>Coverage</th>
+                                <th>Status</th>
+                                <th>Risk Level</th>
+                                <th>Crowd</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for camera in cameras %}
+                            <tr>
+                                <td><strong>{{ camera.name }}</strong></td>
+                                <td>{{ camera.location }}</td>
+                                <td>
+                                    {{ camera.viewing_angle }}° 
+                                    {% if camera.viewing_direction == 0 %}North
+                                    {% elif camera.viewing_direction == 90 %}East
+                                    {% elif camera.viewing_direction == 180 %}South
+                                    {% elif camera.viewing_direction == 270 %}West
+                                    {% else %}{{ camera.viewing_direction }}°
+                                    {% endif %}
+                                </td>
+                                <td>{{ camera.coverage_radius }}m</td>
+                                <td>
+                                    {% if camera.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% with camera.get_current_risk_level as risk %}
+                                        <span class="badge bg-{% if risk == 'SAFE' %}success{% elif risk == 'CAUTION' %}warning{% elif risk == 'DANGER' %}orange text-white{% elif risk == 'CRITICAL' %}danger{% else %}secondary{% endif %}">
+                                            {{ risk }}
+                                        </span>
+                                    {% endwith %}
+                                </td>
+                                <td>{{ camera.get_current_crowd_count }} people</td>
+                                <td>
+                                    {% with camera.get_latest_video as video %}
+                                        {% if video %}
+                                            <a href="{% url 'video_detail' video.id %}" class="btn btn-sm btn-primary">
+                                                View
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">No data</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    No cameras available. Add cameras in the <a href="/admin/">admin panel</a>.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Custom Map CSS -->
+<link rel="stylesheet" href="{% static 'css/map.css' %}">
+
+<!-- Custom Map JS -->
+<script src="{% static 'js/map.js' %}"></script>
+
+<script>
+// Initialize enhanced map when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    const cameraData = {{ camera_data_json|safe }};
+    const heatmapData = {{ heatmap_data_json|safe }};
+    const centerLat = {{ center_lat }};
+    const centerLng = {{ center_lng }};
+    const zoomLevel = {{ zoom_level }};
+    
+    console.log('Initializing enhanced map with:');
+    console.log('- Cameras:', cameraData.length);
+    console.log('- Heatmap points:', heatmapData.length);
+    
+    initMap(centerLat, centerLng, zoomLevel, cameraData, heatmapData);
+});
+</script>
+
+<style>
+.bg-orange {
+    background-color: orange !important;
+}
+</style>
+{% endblock %}

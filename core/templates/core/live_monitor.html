@@ -1,0 +1,294 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Live Monitor - {{ video.camera.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>🔴 Live Processing Monitor</h1>
+            <div>
+                <span id="connectionStatus" class="badge bg-secondary">Connecting...</span>
+                <a href="{% url 'video_detail' video.id %}" class="btn btn-secondary ms-2">Back to Video</a>
+            </div>
+        </div>
+        
+        <!-- Connection Info -->
+        <div class="alert alert-info">
+            <strong>📡 Real-Time Monitoring Active</strong><br>
+            Watching for updates on: <strong>{{ video.camera.name }}</strong><br>
+            <small>Run processing commands in terminal to see live updates here!</small>
+        </div>
+        
+        <!-- Progress Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Processing Progress</h4>
+            </div>
+            <div class="card-body">
+                <div id="currentStage" class="mb-3">
+                    <h5>Current Stage: <span id="stageName" class="text-muted">Waiting...</span></h5>
+                </div>
+                
+                <div class="progress mb-3" style="height: 30px;">
+                    <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%">
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+                
+                <div id="statusMessage" class="alert alert-secondary">
+                    <strong>Status:</strong> <span id="statusText">Ready to receive updates...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Live Updates Feed -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between">
+                <h4>📊 Live Updates Feed</h4>
+                <button class="btn btn-sm btn-outline-secondary" onclick="clearFeed()">Clear</button>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <div id="updatesFeed">
+                    <p class="text-muted">Waiting for updates...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Risk Alerts -->
+        <div class="card">
+            <div class="card-header">
+                <h4>⚠️ Risk Alerts</h4>
+            </div>
+            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                <div id="riskAlerts">
+                    <p class="text-muted">No alerts yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// WebSocket connection
+const videoId = '{{ video_id }}';
+const wsScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+const wsPath = `${wsScheme}://${window.location.host}/ws/video/${videoId}/`;
+let socket;
+let reconnectAttempts = 0;
+const maxReconnectAttempts = 5;
+
+function connectWebSocket() {
+    console.log('Connecting to WebSocket:', wsPath);
+    socket = new WebSocket(wsPath);
+    
+    socket.onopen = function(e) {
+        console.log('WebSocket connected');
+        document.getElementById('connectionStatus').textContent = 'Connected';
+        document.getElementById('connectionStatus').className = 'badge bg-success';
+        reconnectAttempts = 0;
+        addUpdate('✅ Connected to live monitoring', 'success');
+    };
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log('Received:', data);
+        
+        handleMessage(data);
+    };
+
+    socket.onclose = function(event) {
+        console.log('WebSocket closed');
+        document.getElementById('connectionStatus').textContent = 'Disconnected';
+        document.getElementById('connectionStatus').className = 'badge bg-danger';
+        
+        addUpdate('❌ Connection lost. Attempting to reconnect...', 'danger');
+        
+        // Attempt to reconnect
+        if (reconnectAttempts < maxReconnectAttempts) {
+            reconnectAttempts++;
+            setTimeout(connectWebSocket, 3000);
+        }
+    };
+
+    socket.onerror = function(error) {
+        console.error('WebSocket error:', error);
+        addUpdate('⚠️ Connection error', 'warning');
+    };
+}
+
+function handleMessage(data) {
+    const type = data.type;
+    switch(type) {
+        case 'connection_established':
+            addUpdate(data.message, 'info');
+            break;
+            
+        case 'frame_processed':
+            handleFrameProcessed(data);
+            break;
+            
+        case 'risk_alert':
+            handleRiskAlert(data);
+            break;
+            
+        case 'processing_complete':
+            handleProcessingComplete(data);
+            break;
+            
+        case 'progress_update':
+            handleProgressUpdate(data);
+            break;
+            
+        default:
+            console.log('Unknown message type:', type);
+    }
+}
+
+function handleFrameProcessed(data) {
+    const message = `Frame ${data.frame_number}/${data.total_frames}: ${data.crowd_count} people detected`;
+    addUpdate(message, 'primary');
+    // Update progress bar
+    const progress = Math.round((data.frame_number / data.total_frames) * 100);
+    updateProgress(progress, `Frame ${data.frame_number}/${data.total_frames}`);
+}
+
+function handleRiskAlert(data) {
+    const alertColor = data.risk_level === 'CRITICAL' ? 'danger' : 'warning';
+    const message = `🚨 Frame ${data.frame_number}: ${data.risk_level} - Risk Score: ${data.risk_score.toFixed(1)}`;
+    addUpdate(message, alertColor);
+    addRiskAlert(data);
+
+    // Play alert sound (optional)
+    if (data.risk_score >= 90) {
+        playAlertSound();
+    }
+}
+
+function handleProcessingComplete(data) {
+    addUpdate(`✅ ${data.message}`, 'success');
+    updateProgress(100, 'Complete!');
+    // Show completion notification
+    showNotification('Processing Complete!', data.message);
+}
+
+function handleProgressUpdate(data) {
+    document.getElementById('stageName').textContent = data.stage.replace('_', ' ').toUpperCase();
+    document.getElementById('statusText').textContent = data.message;
+    updateProgress(data.progress, data.message);
+}
+
+function updateProgress(percent, text) {
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    progressBar.style.width = percent + '%';
+    progressText.textContent = percent + '%';
+
+    if (percent === 100) {
+        progressBar.classList.remove('progress-bar-animated');
+        progressBar.classList.add('bg-success');
+    }
+}
+
+function addUpdate(message, type = 'secondary') {
+    const feed = document.getElementById('updatesFeed');
+    const timestamp = new Date().toLocaleTimeString();
+    const updateHtml = `
+        <div class="alert alert-${type} py-2 mb-2">
+            <small class="text-muted">[${timestamp}]</small> ${message}
+        </div>
+    `;
+
+    feed.insertAdjacentHTML('afterbegin', updateHtml);
+
+    // Keep only last 20 updates
+    while (feed.children.length > 20) {
+        feed.removeChild(feed.lastChild);
+    }
+}
+
+function addRiskAlert(data) {
+    const alerts = document.getElementById('riskAlerts');
+    const timestamp = new Date().toLocaleTimeString();
+    const bgClass = data.risk_level === 'CRITICAL' ? 'bg-danger' : 'bg-warning';
+    const alertHtml = `
+        <div class="alert ${bgClass} text-white py-2 mb-2">
+            <small>[${timestamp}]</small>
+            <strong>Frame ${data.frame_number}:</strong> 
+            ${data.risk_level} - Risk: ${data.risk_score.toFixed(1)} 
+            (${data.crowd_count} people)
+        </div>
+    `;
+
+    alerts.insertAdjacentHTML('afterbegin', alertHtml);
+
+    // Remove placeholder
+    const placeholder = alerts.querySelector('.text-muted');
+    if (placeholder) placeholder.remove();
+}
+
+function clearFeed() {
+    document.getElementById('updatesFeed').innerHTML = '<p class="text-muted">Feed cleared</p>';
+}
+
+function playAlertSound() {
+    // Simple beep using Web Audio API
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    oscillator.frequency.value = 800;
+    oscillator.type = 'sine';
+
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.5);
+}
+
+function showNotification(title, message) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, {
+            body: message,
+            icon: '/static/icon.png'
+        });
+    }
+}
+
+// Request notification permission
+if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+}
+
+// Connect on page load
+connectWebSocket();
+
+// Reconnect on window focus
+window.addEventListener('focus', function() {
+    if (!socket || socket.readyState === WebSocket.CLOSED) {
+        connectWebSocket();
+    }
+});
+</script>
+
+<style>
+#updatesFeed, #riskAlerts {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+}
+
+.alert {
+    border-left: 4px solid;
+}
+
+.alert-primary { border-left-color: #0d6efd; }
+.alert-success { border-left-color: #198754; }
+.alert-danger { border-left-color: #dc3545; }
+.alert-warning { border-left-color: #ffc107; }
+.alert-info { border-left-color: #0dcaf0; }
+</style>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Camera Calibration{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1>📐 Camera Calibration</h1>
+        
+        <div class="alert alert-info">
+            <strong>What is calibration?</strong><br>
+            Calibration creates a mathematical mapping between camera pixels and real-world GPS coordinates.
+            This enables accurate crowd location tracking on the map.
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h4>Available Cameras</h4>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Camera</th>
+                            <th>Venue</th>
+                            <th>Status</th>
+                            <th>Last Calibrated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for camera in cameras %}
+                        <tr>
+                            <td><strong>{{ camera.name }}</strong></td>
+                            <td>{{ camera.venue.name }}</td>
+                            <td>
+                                {% if camera.is_calibrated %}
+                                    <span class="badge bg-success">✅ Calibrated</span>
+                                {% else %}
+                                    <span class="badge bg-warning">⚠️ Not Calibrated</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if camera.calibration_date %}
+                                    {{ camera.calibration_date|date:"Y-m-d H:i" }}
+                                {% else %}
+                                    <span class="text-muted">Never</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'calibrate_camera' camera.id %}" class="btn btn-sm btn-primary">
+                                    {% if camera.is_calibrated %}
+                                        🔄 Recalibrate
+                                    {% else %}
+                                        📐 Calibrate
+                                    {% endif %}
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">
+                                No cameras available. Add cameras in the admin panel.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

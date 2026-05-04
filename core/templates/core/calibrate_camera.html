@@ -1,0 +1,124 @@
+{% extends 'core/base.html' %}
+
+{% load static %}
+
+{% block title %}Calibrate {{ camera.name }}{% endblock %}
+
+{% block content %}
+<form style="display:none">{% csrf_token %}</form>
+<div class="row">
+    <div class="col-md-12">
+        <h1>📐 Calibrate Camera: {{ camera.name }}</h1>
+        
+        <div class="alert alert-info">
+            <h5>🎯 Calibration Instructions:</h5>
+            <ol>
+                <li><strong>Click 4 reference points</strong> in the image below (corners of buildings, road markings, etc.)</li>
+                <li><strong>Enter GPS coordinates</strong> for each point (get from Google Maps: right-click → coordinates)</li>
+                <li><strong>Click "Calculate Homography"</strong> to save calibration</li>
+                <li><strong>Test</strong> by clicking anywhere to see GPS transformation</li>
+            </ol>
+            <p class="mb-0"><strong>Tip:</strong> Choose points that are:
+                ✅ Clearly visible | ✅ Spread across the image | ✅ At ground level (not rooftops)</p>
+        </div>
+        
+        {% if camera.is_calibrated %}
+        <div class="alert alert-success">
+            ✅ Camera already calibrated on {{ camera.calibration_date|date:"Y-m-d H:i" }}
+            <br>You can recalibrate below to update the calibration.
+        </div>
+        {% endif %}
+        
+        <div class="row">
+            <!-- Image Panel -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Reference Frame</h5>
+                        <small class="text-muted">Click to add reference points (max 4 initially, can add more)</small>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="imageContainer" style="position: relative; display: inline-block;">
+                            <img id="calibrationImage"
+                                  src="{{ frame_url }}"
+                                  style="max-width: 100%; cursor: crosshair;"
+                                 alt="Calibration Frame">
+                            <svg id="pointsOverlay"
+                                  style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <button id="testMode" class="btn btn-info">
+                            🧪 Enter Test Mode
+                        </button>
+                        <button id="clearPoints" class="btn btn-warning">
+                            🗑️ Clear All Points
+                        </button>
+                        <span id="testModeIndicator" class="badge bg-secondary ms-2" style="display: none;">
+                            Test Mode Active - Click to see GPS coordinates
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Control Panel -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Reference Points</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="pointsList"></div>
+                        
+                        <button id="calculateHomography" class="btn btn-primary w-100 mt-3" disabled>
+                            📐 Calculate Homography
+                        </button>
+                        
+                        <div id="calibrationResult" class="mt-3" style="display: none;"></div>
+                    </div>
+                </div>
+                
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5>💡 Quick Tips</h5>
+                    </div>
+                    <div class="card-body">
+                        <small>
+                            <strong>Getting GPS coordinates:</strong><br>
+                            1. Open Google Maps<br>
+                            2. Right-click on the location<br>
+                            3. Click the coordinates to copy<br>
+                            4. Paste here<br><br>
+                            
+                            <strong>Best reference points:</strong><br>
+                            • Building corners<br>
+                            • Road intersections<br>
+                            • Painted road markings<br>
+                            • Lamp posts (base)<br>
+                            • Fixed landmarks
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="{% static 'css/calibration.css' %}">
+<script src="{% static 'js/calibration.js' %}"></script>
+
+<script>
+// Initialize calibration
+const calibration = new CameraCalibration({
+    cameraId: {{ camera.id }},
+    framePath: '{{ frame_path }}',
+    saveUrl: '{% url "save_calibration" camera.id %}',
+    testUrl: '{% url "test_calibration" camera.id %}',
+    existingPoints: {{ existing_points|safe|default:"[]" }}
+});
+</script>
+{% endblock %}
